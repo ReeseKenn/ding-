@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>计时器</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+  #timer {
+    width: 140px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 10px;
+    font-family: "Consolas", "Menlo", monospace;
+    font-size: 30px;
+    font-weight: 600;
+    color: #333;
+    letter-spacing: 1px;
+    user-select: none;
+    cursor: pointer;
+    box-shadow: 0 1px 8px rgba(0, 0, 0, 0.08);
+  }
+  /* 到点闪烁提醒 */
+  .flash {
+    animation: blink 0.8s ease-in-out infinite;
+    color: #e5484d;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.12; }
+  }
+</style>
+</head>
+<body>
+<div id="timer">00:00</div>
+<script>
+  const el = document.getElementById('timer');
+
+  // 时长（秒），默认 30 分钟，可在 config.json 中修改
+  let TOTAL = 1800;
+  let startTime = Date.now();
+  let running = true;
+  let flashTriggered = false;
+  let raf = 0;
+
+  function fmt(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return m + ':' + s;
+  }
+
+  function tick() {
+    if (!running) return;
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+
+    // 到达设定时长：闪烁两次提醒（0.8s × 2），随后恢复样式继续计时
+    if (elapsed >= TOTAL && !flashTriggered) {
+      flashTriggered = true;
+      el.textContent = fmt(TOTAL);
+      el.classList.add('flash');
+      setTimeout(() => el.classList.remove('flash'), 1600);
+    }
+
+    el.textContent = fmt(elapsed);
+    raf = requestAnimationFrame(tick);
+  }
+
+  // 读取配置的时长（秒）
+  window.api.getConfig().then((cfg) => {
+    const sec = Number(cfg.seconds);
+    if (sec > 0) TOTAL = sec;
+    tick();
+  });
+
+  // 双击重新计时
+  el.addEventListener('dblclick', () => {
+    running = true;
+    flashTriggered = false;
+    el.classList.remove('flash');
+    startTime = Date.now();
+    cancelAnimationFrame(raf);
+    tick();
+  });
+
+  // —— 鼠标拖动窗口 ——
+  let dragging = false;
+  let startWin = { x: 0, y: 0 };
+  let startScreen = { x: 0, y: 0 };
+
+  el.addEventListener('mousedown', (e) => {
+    dragging = true;
+    startScreen.x = e.screenX;
+    startScreen.y = e.screenY;
+    window.api.getWindowPos().then(([x, y]) => {
+      if (dragging) {
+        startWin.x = x;
+        startWin.y = y;
+      }
+    });
+    e.preventDefault();
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const dx = e.screenX - startScreen.x;
+    const dy = e.screenY - startScreen.y;
+    window.api.moveWindowTo(startWin.x + dx, startWin.y + dy);
+  });
+
+  window.addEventListener('mouseup', () => {
+    dragging = false;
+  });
+</script>
+</body>
+</html>
