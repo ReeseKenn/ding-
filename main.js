@@ -10,6 +10,17 @@ if (!app.isPackaged) {
 
 let mainWindow = null;
 
+// 仅为打包后的 Windows 应用注册开机自启动，避免开发时把 electron.exe
+// 写入系统启动项。重复调用是幂等的，也会同步当前可执行文件路径。
+function enableAutoLaunch() {
+  if (process.platform !== 'win32' || !app.isPackaged) return;
+
+  app.setLoginItemSettings({
+    openAtLogin: true,
+    path: app.getPath('exe')
+  });
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 140,
@@ -84,6 +95,7 @@ ipcMain.handle('get-config', () => {
 });
 
 app.whenReady().then(() => {
+  enableAutoLaunch();
   createWindow();
 
   app.on('activate', () => {
