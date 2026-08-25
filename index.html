@@ -79,15 +79,24 @@
     tick();
   });
 
-  // 双击重新计时
-  el.addEventListener('dblclick', () => {
+  function resetTimer() {
     running = true;
     flashTriggered = false;
     el.classList.remove('flash');
     startTime = Date.now();
     cancelAnimationFrame(raf);
     tick();
+  }
+
+  // 双击重新计时
+  el.addEventListener('dblclick', resetTimer);
+
+  // 右键弹出菜单（重新计时 / 退出）
+  el.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    window.api.showMenu();
   });
+  window.api.onResetTimer(resetTimer);
 
   // —— 鼠标拖动窗口 ——
   let dragging = false;

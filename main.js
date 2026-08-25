@@ -1,9 +1,12 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
-// 用户数据存放在项目内，避免写入系统目录
-app.setPath('userData', path.join(__dirname, 'user-data'));
+// 开发模式下用户数据存放在项目内，避免写入系统目录；
+// 打包后使用系统默认的用户数据目录（AppData\Roaming）
+if (!app.isPackaged) {
+  app.setPath('userData', path.join(__dirname, 'user-data'));
+}
 
 let mainWindow = null;
 
@@ -29,6 +32,19 @@ function createWindow() {
   mainWindow.setAlwaysOnTop(true, 'screen-saver');
 }
 
+// 右键菜单
+const contextMenu = Menu.buildFromTemplate([
+  {
+    label: '重新计时',
+    click: () => mainWindow && mainWindow.webContents.send('reset-timer')
+  },
+  { type: 'separator' },
+  {
+    label: '退出',
+    click: () => app.quit()
+  }
+]);
+
 // 拖动窗口到指定位置
 ipcMain.on('win-move-to', (event, { x, y }) => {
   if (mainWindow) mainWindow.setPosition(Math.round(x), Math.round(y));
@@ -39,10 +55,27 @@ ipcMain.handle('win-get-pos', () => {
   return mainWindow ? mainWindow.getPosition() : [0, 0];
 });
 
+// 弹出右键菜单
+ipcMain.on('show-menu', () => {
+  if (mainWindow) contextMenu.popup({ window: mainWindow });
+});
+
+// 配置文件路径：打包后放在用户数据目录（可被用户直接编辑），开发时在项目根目录
+function getConfigPath() {
+  return app.isPackaged
+    ? path.join(app.getPath('userData'), 'config.json')
+    : path.join(__dirname, 'config.json');
+}
+
 // 读取时长配置（秒），缺省或非法时回退到 30 分钟
 ipcMain.handle('get-config', () => {
   try {
-    const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
+    const cfgPath = getConfigPath();
+    // 打包后首次运行：生成默认配置文件，方便用户修改
+    if (!fs.existsSync(cfgPath)) {
+      fs.writeFileSync(cfgPath, JSON.stringify({ seconds: 1800 }, null, 2), 'utf8');
+    }
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
     const seconds = Number(cfg.seconds);
     return { seconds: seconds > 0 ? seconds : 1800 };
   } catch {

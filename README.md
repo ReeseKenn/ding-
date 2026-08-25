@@ -41,7 +41,7 @@ npm start
 
 ## 配置时长
 
-编辑项目根目录的 `config.json`，修改 `seconds` 字段即可（单位：秒），保存后重启应用生效：
+编辑 `config.json`，修改 `seconds` 字段即可（单位：秒），保存后重启应用生效：
 
 ```json
 {
@@ -51,6 +51,28 @@ npm start
 
 默认 1800 秒（30 分钟）。文件缺失或数值非法时自动回退为 30 分钟。
 
+> 安装版/便携版运行时，配置文件会自动生成在 `%APPDATA%\DingTimer\config.json`。
+
+## 打包为桌面应用
+
+```bash
+npm run build
+```
+
+产物在 `dist/` 目录：
+
+- `DingTimer Setup 1.0.0.exe` — 安装程序
+- `DingTimer 1.0.0.exe` — 免安装便携版
+
+> 国内网络下载打包工具失败时，先设置镜像再构建：
+>
+> ```powershell
+> $env:ELECTRON_BUILDER_CACHE='<项目路径>\.cache'
+> $env:ELECTRON_MIRROR='https://npmmirror.com/mirrors/electron/'
+> $env:ELECTRON_BUILDER_BINARIES_MIRROR='https://npmmirror.com/mirrors/electron-builder-binaries/'
+> npm run build
+> ```
+
 ## 项目结构
 
 ```
@@ -58,7 +80,7 @@ ding-timer/
 ├── main.js          # Electron 主进程：创建窗口、IPC、读取配置
 ├── preload.js       # 预加载脚本：向渲染进程暴露最小 API
 ├── index.html       # 界面与计时逻辑
-├── config.json      # 时长配置
+├── config.json      # 时长配置（开发模式）
 └── package.json
 ```
 

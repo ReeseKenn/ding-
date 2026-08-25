@@ -4,5 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   getWindowPos: () => ipcRenderer.invoke('win-get-pos'),
   moveWindowTo: (x, y) => ipcRenderer.send('win-move-to', { x, y }),
-  getConfig: () => ipcRenderer.invoke('get-config')
+  getConfig: () => ipcRenderer.invoke('get-config'),
+  showMenu: () => ipcRenderer.send('show-menu'),
+  onResetTimer: (callback) => ipcRenderer.on('reset-timer', () => callback())
 });
